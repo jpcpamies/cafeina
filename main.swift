@@ -1,6 +1,6 @@
 // Cafeína — keeps the Mac awake while active.
 //
-// - Opening the app turns caffeine ON. Each click on its Dock icon toggles it.
+// - A click on the Dock icon only opens the panel; its switch turns caffeine ON or OFF.
 // - ON: a `caffeinate -dims` child holds the system's power assertions, so the Mac
 //   does not sleep, the display stays on (no screen saver, no lock) and disks do not idle.
 // - OFF (or app quit): the child is stopped and macOS goes back to the user's own
@@ -47,13 +47,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.dockTile.contentView = tile
-        activate(); showInfo()
+        updateTile(); showInfo()   // opening the app only shows the panel
     }
 
-    // Click on the Dock icon while the app is open: toggle.
+    // Click on the Dock icon while the app is open: show the panel.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if isActive { deactivate() } else { activate() }
-        showInfo()
+        showInfo()   // a click never toggles: the switch in the panel does
         return false
     }
 
@@ -102,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func run(_ tool: String, _ args: [String]) -> String {
         let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
-        let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice
+        let out = Pipe(); p.standardOutput = out; p.standardError = out   // sysadminctl answers on stderr
         guard (try? p.run()) != nil else { return "" }
         let d = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
         return String(data: d, encoding: .utf8) ?? ""
@@ -125,11 +124,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let lock = "com.apple.Lock-Screen-Settings.extension"
         let power = run("/usr/bin/pmset", ["-g", "batt"]).contains("InternalBattery")
             ? "com.apple.Battery-Settings.extension" : "com.apple.Energy-Settings.extension"
+        // Password delay after the screen saver starts or the display turns off.
+        let lockOut = run("/usr/sbin/sysadminctl", ["-screenLock", "status"])
+        var lockWords = "Según Ajustes"
+        if lockOut.contains("is off") { lockWords = "Sin contraseña" }
+        else if lockOut.contains("immediate") { lockWords = "Contraseña al instante" }
+        else if let r = lockOut.range(of: #"delay is (\d+) seconds"#, options: .regularExpression),
+                let secs = Int(lockOut[r].split(separator: " ")[2]) {
+            lockWords = secs < 60 ? "Contraseña a los \(secs) s" : "Contraseña a los \(secs / 60) min"
+        }
         return [
             SettingRow(symbol: "moon.zzz.fill", tint: .indigo, title: "Reposo del Mac", value: words(pmValue("sleep")), pane: power),
             SettingRow(symbol: "display", tint: .blue, title: "Apagado de la pantalla", value: words(pmValue("displaysleep")), pane: lock),
-            SettingRow(symbol: "sparkles.tv.fill", tint: .teal, title: "Salvapantallas", value: words(saver), pane: lock),
-            SettingRow(symbol: "lock.fill", tint: .gray, title: "Bloqueo por inactividad", value: "Según Ajustes", pane: lock),
+            SettingRow(symbol: "sparkles.tv.fill", tint: .teal, title: "Inicio del salvapantallas", value: words(saver), pane: "com.apple.Wallpaper-Settings.extension"),
+            SettingRow(symbol: "lock.fill", tint: .gray, title: "Bloqueo por inactividad", value: lockWords, pane: lock),
             SettingRow(symbol: "internaldrive.fill", tint: .orange, title: "Reposo de los discos", value: words(pmValue("disksleep")), pane: power),
         ]
     }
