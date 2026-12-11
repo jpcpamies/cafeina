@@ -123,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // System Settings panes where each setting lives (Battery on laptops, Energy on desktops).
         let lock = "com.apple.Lock-Screen-Settings.extension"
         let power = run("/usr/bin/pmset", ["-g", "batt"]).contains("InternalBattery")
-            ? "com.apple.Battery-Settings.extension" : "com.apple.Energy-Settings.extension"
+            ? "com.apple.Battery-Settings.extension?options" : "com.apple.Energy-Settings.extension"  // ?options opens the Options sheet
         // Password delay after the screen saver starts or the display turns off.
         let lockOut = run("/usr/sbin/sysadminctl", ["-screenLock", "status"])
         var lockWords = "Según Ajustes"
@@ -135,9 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return [
             SettingRow(symbol: "moon.zzz.fill", tint: .indigo, title: "Reposo del Mac", value: words(pmValue("sleep")), pane: power),
-            SettingRow(symbol: "display", tint: .blue, title: "Apagado de la pantalla", value: words(pmValue("displaysleep")), pane: lock),
+            SettingRow(symbol: "display", tint: .blue, title: "Apagado de la pantalla", value: words(pmValue("displaysleep")), pane: lock + "?DisplayOff"),
             SettingRow(symbol: "sparkles.tv.fill", tint: .teal, title: "Inicio del salvapantallas", value: words(saver), pane: "com.apple.Wallpaper-Settings.extension?ScreenSaver"),  // anchor opens the Screen Saver sheet
-            SettingRow(symbol: "lock.fill", tint: .gray, title: "Bloqueo por inactividad", value: lockWords, pane: lock),
+            SettingRow(symbol: "lock.fill", tint: .gray, title: "Bloqueo por inactividad", value: lockWords, pane: lock + "?Password"),
             SettingRow(symbol: "internaldrive.fill", tint: .orange, title: "Reposo de los discos", value: words(pmValue("disksleep")), pane: power),
         ]
     }
