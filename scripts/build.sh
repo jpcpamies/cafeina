@@ -1,25 +1,25 @@
 #!/bin/bash
-# Builds "Cafeína.app" and installs it in /Applications.
+# Development build: compiles Cafeína.app for this Mac and installs it in /Applications.
+# For a downloadable build, use scripts/release.sh.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 APP="build/Cafeína.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O main.swift -o "$APP/Contents/MacOS/Cafeina"
-cp Info.plist "$APP/Contents/"
+swiftc -O src/main.swift -o "$APP/Contents/MacOS/Cafeina"
+cp src/Info.plist "$APP/Contents/"
 
 # Icon (Jordi's icon style: white tile, lilac→blue shape, glass details; see icon.swift)
 TMP=$(mktemp -d)
 mkdir "$TMP/AppIcon.iconset"
-swiftc icon.swift -o "$TMP/icon"
+swiftc src/icon.swift -o "$TMP/icon"
 "$TMP/icon" "$TMP/AppIcon.iconset"
 iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$TMP"
 
 # Sign with the local self-signed identity (login keychain) so the signature's
-# designated requirement stays the same across rebuilds.
-# Accessibility permission. Falls back to ad-hoc (permission asked again).
+# designated requirement stays the same across rebuilds. Falls back to ad hoc.
 IDENTITY="Jordi Local Code Signing"
 if security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
   codesign --force --sign "$IDENTITY" "$APP"

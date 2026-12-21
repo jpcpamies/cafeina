@@ -1,22 +1,99 @@
-# Cafeína
+<p align="center">
+  <img src="docs/icon.png" width="160" alt="Icono de Cafeína">
+</p>
 
-Small macOS app that keeps the Mac awake while it is active.
+<h1 align="center">Cafeína</h1>
 
-- A click on the Dock icon opens the panel; its switch turns caffeine on or off.
-- On: a `caffeinate -dims` child process blocks system sleep, display sleep, the screen saver and disk idle. Off: macOS follows the user's own settings again. Nothing is written with `pmset`.
-- The Dock icon shows a white plate with a dot: green = on, red = off.
-- Each row of the panel shows the live system setting and deep-links to its exact place in System Settings.
+<p align="center">
+  Mantén tu Mac despierto con un interruptor.<br>
+  Sin tocar tus ajustes de energía: los pone en pausa y los devuelve tal cual.
+</p>
 
-## Build and install
+<p align="center">
+  <a href="../../releases/latest"><b>⬇︎ Descargar la última versión</b></a>
+</p>
 
-```bash
-./build.sh
+---
+
+## Qué hace
+
+Mientras Cafeína está **activa**, tu Mac:
+
+- no entra en reposo,
+- no apaga la pantalla,
+- no lanza el salvapantallas ni se bloquea por inactividad,
+- no pone los discos en reposo.
+
+Cuando la **desactivas**, vuelven a mandar tus propios ajustes de macOS. Cafeína no cambia ninguna configuración del sistema: usa la herramienta oficial de Apple (`caffeinate`) mientras está activa y la detiene al apagarla. Si cierras la app, también queda inactiva.
+
+<p align="center">
+  <img src="docs/panel.png" width="420" alt="Panel de Cafeína">
+</p>
+
+- **Interruptor**: activa o desactiva Cafeína.
+- **Punto en el icono del Dock**: verde, activa; rojo, inactiva.
+- **Lista de ajustes**: muestra en vivo el valor real de cada ajuste de tu Mac. Al hacer clic en uno, se abre directamente su sitio en Ajustes del Sistema para cambiarlo.
+
+## Requisitos
+
+- macOS 13 Ventura o posterior.
+- Mac con Apple silicon o Intel.
+
+## Instalación
+
+1. Descarga `Cafeina-<versión>.zip` desde [Releases](../../releases/latest).
+2. Haz doble clic en el zip para descomprimirlo.
+3. Arrastra **Cafeína** a la carpeta **Aplicaciones**.
+4. Ábrela. La primera vez, macOS te avisará de que no puede verificar la app (ver abajo).
+5. Opcional: deja su icono en el Dock (clic derecho en el icono › Opciones › Mantener en el Dock).
+
+### Primera apertura: aviso de macOS
+
+Cafeína todavía no está firmada con un certificado de desarrollador de Apple, así que macOS la bloquea la primera vez. Para abrirla:
+
+1. Intenta abrir Cafeína y cierra el aviso.
+2. Ve a **Ajustes del Sistema › Privacidad y seguridad**.
+3. Baja hasta el mensaje sobre «Cafeína» y pulsa **Abrir igualmente**.
+4. Confirma con tu contraseña. A partir de ahí se abre con normalidad.
+
+## Uso
+
+- **Clic en el icono del Dock**: abre el panel. El clic no activa ni desactiva nada.
+- **Interruptor del panel**: activa o desactiva Cafeína.
+- **Clic en una fila**: abre ese ajuste en Ajustes del Sistema. El panel queda delante para tenerlos uno al lado del otro.
+- **Clic derecho en el icono del Dock**: estado actual y opción de activar o desactivar.
+
+## Desinstalar
+
+Cierra Cafeína y arrastra `Aplicaciones/Cafeína.app` a la Papelera. No deja nada más en tu Mac.
+
+## Novedades
+
+Consulta el [registro de cambios](CHANGELOG.md).
+
+## Licencia
+
+© 2026 Jordi Pàmies. Todos los derechos reservados. Ver [LICENSE](LICENSE).
+
+---
+
+<details>
+<summary><b>Para desarrolladores</b></summary>
+
+Swift sin Xcode (AppKit + SwiftUI). Solo hacen falta las Command Line Tools de Xcode.
+
+```
+src/main.swift      App, punto del Dock y panel
+src/icon.swift      Generador del icono
+src/Info.plist      Versión y metadatos
+scripts/build.sh    Compila e instala en /Applications (desarrollo)
+scripts/release.sh  Compila la versión universal y crea dist/Cafeina-<versión>.zip
 ```
 
-Compiles `main.swift`, generates the icon from `icon.swift`, signs with the local "Jordi Local Code Signing" identity (ad hoc if missing) and installs `Cafeína.app` in `/Applications`.
+Publicar una versión:
 
-## Files
+1. Sube la versión en `src/Info.plist` (`CFBundleShortVersionString` y `CFBundleVersion`) y anótala en `CHANGELOG.md`.
+2. `scripts/release.sh`
+3. `gh release create v<versión> dist/Cafeina-<versión>.zip dist/Cafeina-<versión>.zip.sha256 --title "Cafeína <versión>" --notes-file <notas>`
 
-- `main.swift` — app, Dock tile badge and SwiftUI panel.
-- `icon.swift` — icon generator (Jordi's icon style: white tile, lilac-to-blue coffee bean, glass groove).
-- `Info.plist`, `build.sh`.
+</details>
