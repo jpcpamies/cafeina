@@ -1,3 +1,8 @@
 build/
+build.noindex/
 dist/
+.dmgbuild/
+# Sparkle is downloaded by scripts/sparkle.sh, never committed.
+/vendor/
+__pycache__/
 .DS_Store

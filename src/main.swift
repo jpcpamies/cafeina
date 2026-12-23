@@ -8,7 +8,14 @@
 // - The Dock icon shows a white plate with a dot: green = ON, red = OFF.
 // - Every click also shows a small window listing what is blocked and what is back to
 //   the user's own settings (read live from pmset and the screen saver preferences).
+//
+// Updates: Sparkle (Contents/Frameworks) reads the feed named in Info.plist at launch and
+// once a day, shows the new version and replaces the app.
+//
+// Development helper:
+//   Cafeina --snapshot out.png   draws the panel into a PNG and quits (no updates, no caffeinate).
 import AppKit
+import Sparkle
 import SwiftUI
 
 final class TileView: NSView {
@@ -40,14 +47,84 @@ final class TileView: NSView {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, SPUStandardUserDriverDelegate {
+    /// Sparkle: looks for a newer version, shows its own window and replaces the app. Off in snapshots.
+    private var updater: SPUStandardUpdaterController?
     private let tile = TileView()
     private var caffeinate: Process?
     private var isActive: Bool { caffeinate?.isRunning == true }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.dockTile.contentView = tile
+        buildMenu()
         updateTile(); showInfo()   // opening the app only shows the panel
+        if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            return snapshot(to: CommandLine.arguments[i + 1])
+        }
+        ejectInstallerDisk()
+        // Sparkle checks once a day on its own (Info.plist); this adds a quiet check at every launch.
+        let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+        updater = controller
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if controller.updater.automaticallyChecksForUpdates { controller.updater.checkForUpdatesInBackground() } }
+    }
+
+    // MARK: updates
+
+    @objc private func checkForUpdates() { panel?.close(); updater?.checkForUpdates(nil) }
+    @objc private func toggleAutomaticUpdates() { updater?.updater.automaticallyChecksForUpdates.toggle() }
+
+    /// The panel floats above every window: it steps aside so it never covers Sparkle's.
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        panel?.close()
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleAutomaticUpdates) {
+            item.state = updater?.updater.automaticallyChecksForUpdates == true ? .on : .off
+            return updater != nil
+        }
+        if item.action == #selector(checkForUpdates) { return updater != nil }
+        return true
+    }
+
+    private func buildMenu() {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Acerca de Cafeína", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Buscar actualizaciones…", action: #selector(checkForUpdates), keyEquivalent: "")
+        menu.addItem(withTitle: "Buscar actualizaciones automáticamente", action: #selector(toggleAutomaticUpdates), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Ocultar Cafeína", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        menu.addItem(withTitle: "Salir de Cafeína", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let bar = NSMenu(), item = NSMenuItem()
+        item.submenu = menu
+        bar.addItem(item)
+        NSApp.mainMenu = bar
+    }
+
+    /// Once the app runs from somewhere else the installer disk is no longer needed, and while it
+    /// stays mounted macOS lists the copy inside it as a second app. Sparkle's own mounts are hidden.
+    private func ejectInstallerDisk() {
+        let own = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        let name = Bundle.main.bundleURL.lastPathComponent
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeIsReadOnlyKey], options: [.skipHiddenVolumes]) ?? []
+            for volume in volumes where volume.path.hasPrefix("/Volumes/") && !own.hasPrefix(volume.path + "/") {
+                guard (try? volume.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true,
+                      Bundle(url: volume.appendingPathComponent(name))?.bundleIdentifier == id else { continue }
+                try? NSWorkspace.shared.unmountAndEjectDevice(at: volume)
+            }
+        }
+    }
+
+    private func snapshot(to path: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+            if let view = panel?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            NSApp.terminate(nil)
+        }
     }
 
     // Click on the Dock icon while the app is open: show the panel.
@@ -152,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.model.active = self.isActive
             }
             model.onClose = { [weak self] in self?.panel?.close() }
+            model.onUpdates = { [weak self] in self?.checkForUpdates() }
             let host = NSHostingController(rootView: InfoView(model: model))
             let p = NSPanel(contentViewController: host)
             p.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -195,6 +273,8 @@ final class InfoModel: ObservableObject {
     @Published var rows: [SettingRow] = []
     var onToggle: (Bool) -> Void = { _ in }
     var onClose: () -> Void = {}
+    var onUpdates: () -> Void = {}
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
 /// Window background: the system's translucent material, like a native panel.
@@ -285,11 +365,15 @@ struct InfoView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24).padding(.top, 8)
 
-            HStack {
+            HStack(spacing: 6) {
+                Text("Versión \(model.version) ·").foregroundStyle(.secondary)
+                Button("Buscar actualizaciones") { model.onUpdates() }
+                    .buttonStyle(.plain).foregroundStyle(Color.accentColor).focusable(false)
                 Spacer()
                 Button("Listo") { model.onClose() }
                     .keyboardShortcut(.defaultAction).controlSize(.large)
             }
+            .font(.system(size: 11))
             .padding(20)
         }
         .frame(width: 420)
