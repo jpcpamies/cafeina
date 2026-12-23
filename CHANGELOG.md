@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.4.0 — 2026-12-23
+
+- Actualizaciones desde la propia app, con Sparkle: busca una versión nueva al abrirse y una vez al día, y también a mano desde el panel o el menú Cafeína.
+- Imagen de disco para instalarla, con los pasos de la primera apertura.
+- Menú Cafeína en la barra, con «Acerca de», las actualizaciones y «Salir».
+
 ## 1.3.0 — 2026-12-21
 
 - Primera versión descargable: binario universal (Apple silicon e Intel).

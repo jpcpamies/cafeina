@@ -41,8 +41,8 @@ Cuando la **desactivas**, vuelven a mandar tus propios ajustes de macOS. Cafeín
 
 ## Instalación
 
-1. Descarga `Cafeina-<versión>.zip` desde [Releases](../../releases/latest).
-2. Haz doble clic en el zip para descomprimirlo.
+1. Descarga `Cafeina-<versión>.dmg` desde [Releases](../../releases/latest).
+2. Ábrelo con doble clic.
 3. Arrastra **Cafeína** a la carpeta **Aplicaciones**.
 4. Ábrela. La primera vez, macOS te avisará de que no puede verificar la app (ver abajo).
 5. Opcional: deja su icono en el Dock (clic derecho en el icono › Opciones › Mantener en el Dock).
@@ -55,6 +55,10 @@ Cafeína todavía no está firmada con un certificado de desarrollador de Apple,
 2. Ve a **Ajustes del Sistema › Privacidad y seguridad**.
 3. Baja hasta el mensaje sobre «Cafeína» y pulsa **Abrir igualmente**.
 4. Confirma con tu contraseña. A partir de ahí se abre con normalidad.
+
+### Actualizaciones
+
+Cafeína busca una versión nueva al abrirse y una vez al día. Si la hay, te la enseña y, si aceptas, se sustituye y se vuelve a abrir; al volver queda inactiva. También a mano, con **Buscar actualizaciones** en el panel o en el menú **Cafeína**, donde se desactiva la búsqueda automática. De esto se encarga [Sparkle](https://sparkle-project.org) (licencia MIT), que comprueba la firma de cada versión.
 
 ## Uso
 
@@ -80,20 +84,20 @@ Consulta el [registro de cambios](CHANGELOG.md).
 <details>
 <summary><b>Para desarrolladores</b></summary>
 
-Swift sin Xcode (AppKit + SwiftUI). Solo hacen falta las Command Line Tools de Xcode.
+Swift sin Xcode (AppKit + SwiftUI) y Sparkle 2.11.0 (licencia MIT), que `scripts/sparkle.sh` descarga la primera vez. Solo hacen falta las Command Line Tools de Xcode.
 
 ```
 src/main.swift      App, punto del Dock y panel
 src/icon.swift      Generador del icono
 src/Info.plist      Versión y metadatos
 scripts/build.sh    Compila e instala en /Applications (desarrollo)
-scripts/release.sh  Compila la versión universal y crea dist/Cafeina-<versión>.zip
+scripts/release.sh  Compila la versión universal y crea la imagen de disco y appcast.xml en dist/
 ```
 
 Publicar una versión:
 
-1. Sube la versión en `src/Info.plist` (`CFBundleShortVersionString` y `CFBundleVersion`) y anótala en `CHANGELOG.md`.
+1. Sube la versión en `src/Info.plist` (`CFBundleShortVersionString` y `CFBundleVersion`, iguales) y anótala en `CHANGELOG.md`.
 2. `scripts/release.sh`
-3. `gh release create v<versión> dist/Cafeina-<versión>.zip dist/Cafeina-<versión>.zip.sha256 --title "Cafeína <versión>" --notes-file <notas>`
+3. `gh release create v<versión> dist/Cafeina-<versión>.dmg dist/Cafeina-<versión>.dmg.sha256 dist/appcast.xml --title "Cafeína <versión>" --notes-file <notas>`
 
 </details>
