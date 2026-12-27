@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 1.4.4 — 2026-12-27
+
+- El icono del Dock solo lleva punto, verde, cuando Cafeína está activa. Inactiva, sale el icono solo.
+
 ## 1.4.3 — 2026-12-27
 
 - La versión y «Buscar actualizaciones» ya no salen en el panel: están arriba, en el menú Cafeína.
