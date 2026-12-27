@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 1.4.1 — 2026-12-27
+
+- Icono nuevo.
+
 ## 1.4.0 — 2026-12-23
 
 - Actualizaciones desde la propia app, con Sparkle: busca una versión nueva al abrirse y una vez al día, y también a mano desde el panel o el menú Cafeína.
