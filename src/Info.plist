@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
 	<key>CFBundleDisplayName</key>
 	<string>Cafeína</string>
 	<key>CFBundleExecutable</key>
@@ -22,12 +24,12 @@
 	<string>13.0</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 	<key>SUFeedURL</key>
 	<string>https://github.com/jpcpamies/cafeina/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>4XZLClIGqSN4mQQ6p2dmkhyjvr+GlIozRC1jNwz/uyo=</string>
-	<key>SUEnableAutomaticChecks</key>
-	<true/>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
 </dict>
