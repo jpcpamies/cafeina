@@ -5,7 +5,7 @@
 //   does not sleep, the display stays on (no screen saver, no lock) and disks do not idle.
 // - OFF (or app quit): the child is stopped and macOS goes back to the user's own
 //   Energy settings. Nothing is written with pmset, so there is nothing to restore.
-// - The Dock icon shows a white plate with a dot: green = ON, red = OFF.
+// - The Dock icon shows a white plate with a green dot while ON, and nothing on top of it while OFF.
 // - Every click also shows a small window listing what is blocked and what is back to
 //   the user's own settings (read live from pmset and the screen saver preferences).
 //
@@ -26,6 +26,7 @@ final class TileView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         icon.draw(in: bounds)
+        guard active else { return }   // caffeine OFF: the icon alone
         // Same badge as "Notas Notebook LM": white rounded plate, bottom right, dot inside.
         let s = bounds.width * 0.36
         let r = NSRect(x: bounds.maxX - s - bounds.width * 0.04, y: bounds.minY + bounds.width * 0.04, width: s, height: s)
@@ -41,10 +42,7 @@ final class TileView: NSView {
         NSGraphicsContext.restoreGraphicsState()
 
         let d = s * 0.46
-        let color = active
-            ? NSColor(srgbRed: 0.16, green: 0.72, blue: 0.33, alpha: 1)   // green: caffeine ON
-            : NSColor(srgbRed: 0.92, green: 0.22, blue: 0.20, alpha: 1)   // red: caffeine OFF
-        color.setFill()
+        NSColor(srgbRed: 0.16, green: 0.72, blue: 0.33, alpha: 1).setFill()   // green: caffeine ON
         NSBezierPath(ovalIn: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d)).fill()
     }
 }

@@ -31,7 +31,7 @@ Cuando la **desactivas**, vuelven a mandar tus propios ajustes de macOS. Cafeín
 </p>
 
 - **Interruptor**: activa o desactiva Cafeína.
-- **Punto en el icono del Dock**: verde, activa; rojo, inactiva.
+- **Punto verde en el icono del Dock** mientras está activa. Inactiva, el icono sale solo, sin punto.
 - **Lista de ajustes**: muestra en vivo el valor real de cada ajuste de tu Mac. Al hacer clic en uno, se abre directamente su sitio en Ajustes del Sistema para cambiarlo.
 
 ## Requisitos
