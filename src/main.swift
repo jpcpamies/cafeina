@@ -84,7 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(toggleAutomaticUpdates) {
-            item.state = updater?.updater.automaticallyChecksForUpdates == true ? .on : .off
+            // The title says what the click does: a check mark would indent the whole menu.
+            item.title = updater?.updater.automaticallyChecksForUpdates == true ? "Desactivar búsqueda automática" : "Activar búsqueda automática"
             return updater != nil
         }
         if item.action == #selector(checkForUpdates) { return updater != nil }
@@ -94,8 +95,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     private func buildMenu() {
         let menu = NSMenu()
         menu.addItem(withTitle: "Acerca de Cafeína", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")", action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "Buscar actualizaciones…", action: #selector(checkForUpdates), keyEquivalent: "")
-        menu.addItem(withTitle: "Buscar actualizaciones automáticamente", action: #selector(toggleAutomaticUpdates), keyEquivalent: "")
+        menu.addItem(withTitle: "Desactivar búsqueda automática", action: #selector(toggleAutomaticUpdates), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Ocultar Cafeína", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         menu.addItem(withTitle: "Ocultar otros", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
@@ -250,7 +252,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
                 self.model.active = self.isActive
             }
             model.onClose = { [weak self] in self?.panel?.close() }
-            model.onUpdates = { [weak self] in self?.checkForUpdates() }
             let host = NSHostingController(rootView: InfoView(model: model))
             let p = NSPanel(contentViewController: host)
             p.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -365,8 +366,6 @@ final class InfoModel: ObservableObject {
     @Published var rows: [SettingRow] = []
     var onToggle: (Bool) -> Void = { _ in }
     var onClose: () -> Void = {}
-    var onUpdates: () -> Void = {}
-    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
 /// One setting: a click opens its place in System Settings (the panel stays open).
@@ -404,7 +403,6 @@ struct SettingRowView: View {
 
 struct InfoView: View {
     @ObservedObject var model: InfoModel
-    @State private var linkHover = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -454,12 +452,8 @@ struct InfoView: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Style.banner))
             .padding(.top, 14)
 
-            // Footer: version and updates on the left, as in Entornos; the main action on the right.
-            HStack(spacing: 6) {
-                Text("\(model.version) ·").foregroundStyle(Style.faint)
-                Button("Buscar actualizaciones") { model.onUpdates() }
-                    .buttonStyle(.plain).foregroundStyle(Style.link).underline(linkHover)
-                    .onHover { linkHover = $0 }.unmarked()
+            // Footer: only the main action. Version and updates live in the Cafeína menu.
+            HStack {
                 Spacer()
                 Button("Listo") { model.onClose() }
                     .buttonStyle(Pill(primary: true)).keyboardShortcut(.defaultAction).unmarked()
@@ -474,6 +468,8 @@ struct InfoView: View {
     }
 }
 
+// macOS 26 puts icons on some menu items by itself and indents the rest: menus are text only.
+UserDefaults.standard.register(defaults: ["NSMenuEnableActionImages": false])
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

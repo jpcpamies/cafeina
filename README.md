@@ -58,7 +58,7 @@ Cafeína todavía no está firmada con un certificado de desarrollador de Apple,
 
 ### Actualizaciones
 
-Cafeína busca una versión nueva al abrirse y una vez al día. Si la hay, te la enseña y, si aceptas, se sustituye y se vuelve a abrir; al volver queda inactiva. También a mano, con **Buscar actualizaciones** en el panel o en el menú **Cafeína**, donde se desactiva la búsqueda automática. De esto se encarga [Sparkle](https://sparkle-project.org) (licencia MIT), que comprueba la firma de cada versión.
+Cafeína busca una versión nueva al abrirse y una vez al día. Si la hay, te la enseña y, si aceptas, se sustituye y se vuelve a abrir; al volver queda inactiva. También a mano, con **Buscar actualizaciones…** en el menú **Cafeína**, que dice además qué versión tienes y donde se desactiva la búsqueda automática. De esto se encarga [Sparkle](https://sparkle-project.org) (licencia MIT), que comprueba la firma de cada versión.
 
 ## Uso
 
