@@ -96,6 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         menu.addItem(withTitle: "Buscar actualizaciones automáticamente", action: #selector(toggleAutomaticUpdates), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Ocultar Cafeína", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        menu.addItem(withTitle: "Ocultar otros", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+            .keyEquivalentModifierMask = [.command, .option]
         menu.addItem(withTitle: "Salir de Cafeína", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let bar = NSMenu(), item = NSMenuItem()
         item.submenu = menu
@@ -143,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         m.addItem(status)
         m.addItem(.separator())
         m.addItem(NSMenuItem(title: isActive ? "Desactivar" : "Activar", action: #selector(menuToggle), keyEquivalent: ""))
+        m.addItem(.separator())
+        m.addItem(NSMenuItem(title: "Buscar actualizaciones…", action: #selector(checkForUpdates), keyEquivalent: ""))
         return m
     }
 
