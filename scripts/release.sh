@@ -41,6 +41,7 @@ cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 find "$APP" -name .DS_Store -delete
 
 cp src/AppIcon.icns "$APP/Contents/Resources/"
+cp src/dibujo.png "$APP/Contents/Resources/"   # the drawing without its plate, beside the panel title
 
 # Ad hoc signature: no personal certificate inside the download.
 # Without an Apple Developer ID + notarization, Gatekeeper asks the user to approve it once.

@@ -20,6 +20,7 @@ cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
 # Icon: drawn in src/icon.svg (full square); AppIcon.icns is its export on the macOS grid.
 cp src/AppIcon.icns "$APP/Contents/Resources/"
+cp src/dibujo.png "$APP/Contents/Resources/"   # the drawing without its plate, beside the panel title
 
 # Sign with the local self-signed identity (login keychain) so the signature's
 # designated requirement stays the same across rebuilds. Another one can be named

@@ -13,7 +13,8 @@
 // once a day, shows the new version and replaces the app.
 //
 // Development helper:
-//   Cafeina --snapshot out.png [--active]   draws the panel (as active with --active) into a PNG
+//   Cafeina --snapshot out.png [--active] [--dark]   draws the panel (as active with --active,
+//   in dark mode with --dark) into a PNG
 //   and quits (no updates, no caffeinate).
 import AppKit
 import Sparkle
@@ -61,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         updateTile(); showInfo()   // opening the app only shows the panel
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
             if CommandLine.arguments.contains("--active") { model.active = true }   // look only: no caffeinate
+            panel?.appearance = NSAppearance(named: CommandLine.arguments.contains("--dark") ? .darkAqua : .aqua)   // pictures never depend on this Mac
             return snapshot(to: CommandLine.arguments[i + 1])
         }
         ejectInstallerDisk()
@@ -257,8 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             p.isMovableByWindowBackground = true
             p.isReleasedWhenClosed = false
             p.level = .floating
-            p.backgroundColor = .white
-            p.appearance = NSAppearance(named: .aqua)   // light, as the rest of the family
+            p.backgroundColor = Style.windowNS   // follows the Mac's light or dark appearance
             p.standardWindowButton(.miniaturizeButton)?.isHidden = true
             p.standardWindowButton(.zoomButton)?.isHidden = true
             p.setContentSize(host.view.fittingSize)
@@ -284,16 +285,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 // MARK: - Look of the family
 
 // Same colours, sizes and shapes as the other apps (Entornos, Proyectos, TeleProm, Archivador Skills):
-// light, quiet and rounded, and light also when the Mac is in dark mode, as they are.
+// light, quiet and rounded. Each colour has a dark twin, so the panel follows the Mac's appearance
+// and changes live when it switches.
 enum Style {
-    static let text = hex(0x0D0D0D), muted = hex(0x6E6E73), faint = hex(0xA1A1A6), icon = hex(0x5F5F66)
-    static let hover = hex(0xF3F3F3), chip = hex(0xF1F1F1), banner = hex(0xF6F6F7)
-    static let line = hex(0xECECEC), outline = hex(0xDEDEDE)
-    static let ink = hex(0x0D0D0D), inkHover = hex(0x2A2A2A)
-    static let accent = hex(0x6D5CF6), accentSoft = hex(0xEFECFF), link = hex(0x4A3BD6)
-    static let good = hex(0x25A565), bad = hex(0xD93025)
+    static let window = pair(0xFFFFFF, 0x1E1E20), card = pair(0xFFFFFF, 0x2A2A2D)
+    static let text = pair(0x0D0D0D, 0xF2F2F4), muted = pair(0x6E6E73, 0xA1A1A8), faint = pair(0xA1A1A6, 0x6E6E75), icon = pair(0x5F5F66, 0xA8A8AF)
+    static let hover = pair(0xF3F3F3, 0x343438), banner = pair(0xF6F6F7, 0x262629)
+    static let line = pair(0xECECEC, 0x38383C), outline = pair(0xDEDEDE, 0x48484D)
+    // The main button is black on light and white on dark, as the family's black pill turned over.
+    static let ink = pair(0x0D0D0D, 0xF2F2F4), inkHover = pair(0x2A2A2A, 0xD8D8DC), onInk = pair(0xFFFFFF, 0x0D0D0D)
+    static let accent = pair(0x6D5CF6, 0xA497FF), accentSoft = pair(0xEFECFF, 0x312B55), link = pair(0x4A3BD6, 0xA497FF)
+    static let good = pair(0x25A565, 0x30B46E), bad = pair(0xD93025, 0xE5483D), switchOff = pair(0xE3E3E6, 0x4A4A4F)
 
-    static func hex(_ v: Int) -> Color { Color(.sRGB, red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255) }
+    static let windowNS = nsPair(0xFFFFFF, 0x1E1E20)
+
+    static func nsPair(_ light: Int, _ dark: Int) -> NSColor {
+        NSColor(name: nil) { look in
+            let v = look.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+        }
+    }
+    static func pair(_ light: Int, _ dark: Int) -> Color { Color(nsColor: nsPair(light, dark)) }
 }
 
 extension View {
@@ -316,9 +328,9 @@ struct Pill: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.system(size: 14, weight: .medium)).lineLimit(1)
-                .foregroundStyle(primary ? Color.white : Style.text)
+                .foregroundStyle(primary ? Style.onInk : Style.text)
                 .padding(.horizontal, 18).frame(height: 36)
-                .background(Capsule().fill(primary ? (hover ? Style.inkHover : Style.ink) : hover ? Style.hover : .white))
+                .background(Capsule().fill(primary ? (hover ? Style.inkHover : Style.ink) : hover ? Style.hover : Style.card))
                 .overlay { if !primary { Capsule().strokeBorder(Style.outline) } }
                 .opacity(configuration.isPressed ? 0.8 : 1)
                 .contentShape(Capsule()).onHover { hover = $0 }
@@ -329,7 +341,7 @@ struct Pill: ButtonStyle {
 /// The on/off switch, drawn so it looks the same in every window state: green when on, as the Dock dot.
 struct FamilySwitch: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Capsule().fill(configuration.isOn ? Style.good : Style.hex(0xE3E3E6))
+        Capsule().fill(configuration.isOn ? Style.good : Style.switchOff)
             .frame(width: 50, height: 30)
             .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                 Circle().fill(.white).frame(width: 26, height: 26).padding(2)
@@ -369,7 +381,7 @@ struct SettingRowView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: row.symbol).font(.system(size: 14)).foregroundStyle(Style.icon).frame(width: 20)
-                Text(row.title).font(.system(size: 14)).foregroundStyle(Style.text).lineLimit(1)
+                Text(row.title).font(.system(size: 14)).foregroundStyle(Style.text).lineLimit(1).layoutPriority(1)
                 Spacer(minLength: 8)
                 if active {
                     Text("En pausa").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Style.accent)
@@ -381,7 +393,7 @@ struct SettingRowView: View {
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Style.faint)
             }
             .padding(.horizontal, 16).frame(height: 46)
-            .background(hover ? Style.hover : Color.white)
+            .background(hover ? Style.hover : Style.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).unmarked()
@@ -398,7 +410,10 @@ struct InfoView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Header: icon, name, state and the switch.
             HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
+                // The drawing alone, without the icon's plate, beside the title.
+                if let cup = Bundle.main.image(forResource: "dibujo") {
+                    Image(nsImage: cup).resizable().aspectRatio(contentMode: .fit).frame(width: 52, height: 52)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Cafeína").font(.system(size: 26, weight: .bold)).tracking(-0.3).foregroundStyle(Style.text)
                     HStack(spacing: 7) {
@@ -421,7 +436,7 @@ struct InfoView: View {
                     if i < model.rows.count - 1 { Rectangle().fill(Style.line).frame(height: 1).padding(.leading, 48) }
                 }
             }
-            .background(Color.white)
+            .background(Style.card)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Style.line))
 
@@ -453,9 +468,8 @@ struct InfoView: View {
             .padding(.top, 22)
         }
         .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 24)
-        .frame(width: 460)
-        .background(Color.white)
-        .environment(\.colorScheme, .light)
+        .frame(width: 480)
+        .background(Style.window)
         .animation(.easeInOut(duration: 0.2), value: model.active)
     }
 }
