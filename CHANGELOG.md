@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 1.4.3 — 2026-12-27
+
+- La versión y «Buscar actualizaciones» ya no salen en el panel: están arriba, en el menú Cafeína.
+- Menús más limpios: sin iconos y con todo el texto alineado a la izquierda. La búsqueda automática se activa y se desactiva ahí, sin marca.
+
 ## 1.4.2 — 2026-12-27
 
 - El panel sigue el modo claro u oscuro del Mac y cambia en cuanto lo cambias.
