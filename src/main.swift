@@ -13,7 +13,8 @@
 // once a day, shows the new version and replaces the app.
 //
 // Development helper:
-//   Cafeina --snapshot out.png   draws the panel into a PNG and quits (no updates, no caffeinate).
+//   Cafeina --snapshot out.png [--active]   draws the panel (as active with --active) into a PNG
+//   and quits (no updates, no caffeinate).
 import AppKit
 import Sparkle
 import SwiftUI
@@ -59,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         buildMenu()
         updateTile(); showInfo()   // opening the app only shows the panel
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            if CommandLine.arguments.contains("--active") { model.active = true }   // look only: no caffeinate
             return snapshot(to: CommandLine.arguments[i + 1])
         }
         ejectInstallerDisk()
@@ -211,11 +213,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             lockWords = secs < 60 ? "Contraseña a los \(secs) s" : "Contraseña a los \(secs / 60) min"
         }
         return [
-            SettingRow(symbol: "moon.zzz.fill", tint: .indigo, title: "Reposo del Mac", value: words(pmValue("sleep")), pane: power),
-            SettingRow(symbol: "display", tint: .blue, title: "Apagado de la pantalla", value: words(pmValue("displaysleep")), pane: lock + "?DisplayOff"),
-            SettingRow(symbol: "sparkles.tv.fill", tint: .teal, title: "Inicio del salvapantallas", value: words(saver), pane: "com.apple.Wallpaper-Settings.extension?ScreenSaver"),  // anchor opens the Screen Saver sheet
-            SettingRow(symbol: "lock.fill", tint: .gray, title: "Bloqueo por inactividad", value: lockWords, pane: lock + "?Password"),
-            SettingRow(symbol: "internaldrive.fill", tint: .orange, title: "Reposo de los discos", value: words(pmValue("disksleep")), pane: power),
+            SettingRow(symbol: "moon.zzz", title: "Reposo del Mac", value: words(pmValue("sleep")), pane: power),
+            SettingRow(symbol: "display", title: "Apagado de la pantalla", value: words(pmValue("displaysleep")), pane: lock + "?DisplayOff"),
+            SettingRow(symbol: "sparkles.tv", title: "Inicio del salvapantallas", value: words(saver), pane: "com.apple.Wallpaper-Settings.extension?ScreenSaver"),  // anchor opens the Screen Saver sheet
+            SettingRow(symbol: "lock", title: "Bloqueo por inactividad", value: lockWords, pane: lock + "?Password"),
+            SettingRow(symbol: "internaldrive", title: "Reposo de los discos", value: words(pmValue("disksleep")), pane: power),
         ]
     }
 
@@ -238,7 +240,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             p.isMovableByWindowBackground = true
             p.isReleasedWhenClosed = false
             p.level = .floating
-            p.backgroundColor = .clear
+            p.backgroundColor = .white
+            p.appearance = NSAppearance(named: .aqua)   // light, as the rest of the family
             p.standardWindowButton(.miniaturizeButton)?.isHidden = true
             p.standardWindowButton(.zoomButton)?.isHidden = true
             p.setContentSize(host.view.fittingSize)
@@ -261,11 +264,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
     }
 }
 
+// MARK: - Look of the family
+
+// Same colours, sizes and shapes as the other apps (Entornos, Proyectos, TeleProm, Archivador Skills):
+// light, quiet and rounded, and light also when the Mac is in dark mode, as they are.
+enum Style {
+    static let text = hex(0x0D0D0D), muted = hex(0x6E6E73), faint = hex(0xA1A1A6), icon = hex(0x5F5F66)
+    static let hover = hex(0xF3F3F3), chip = hex(0xF1F1F1), banner = hex(0xF6F6F7)
+    static let line = hex(0xECECEC), outline = hex(0xDEDEDE)
+    static let ink = hex(0x0D0D0D), inkHover = hex(0x2A2A2A)
+    static let accent = hex(0x6D5CF6), accentSoft = hex(0xEFECFF), link = hex(0x4A3BD6)
+    static let good = hex(0x25A565), bad = hex(0xD93025)
+
+    static func hex(_ v: Int) -> Color { Color(.sRGB, red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255) }
+}
+
+extension View {
+    /// Nothing here is meant to get the blue keyboard-focus frame when the window opens.
+    @ViewBuilder func unmarked() -> some View {
+        if #available(macOS 14, *) { focusable(false).focusEffectDisabled() } else { focusable(false) }
+    }
+}
+
+/// A rounded button: black for the main action, outlined for the others.
+struct Pill: ButtonStyle {
+    var primary = false
+
+    func makeBody(configuration: Configuration) -> some View { Look(configuration: configuration, primary: primary) }
+
+    private struct Look: View {
+        let configuration: Configuration, primary: Bool
+        @State private var hover = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 14, weight: .medium)).lineLimit(1)
+                .foregroundStyle(primary ? Color.white : Style.text)
+                .padding(.horizontal, 18).frame(height: 36)
+                .background(Capsule().fill(primary ? (hover ? Style.inkHover : Style.ink) : hover ? Style.hover : .white))
+                .overlay { if !primary { Capsule().strokeBorder(Style.outline) } }
+                .opacity(configuration.isPressed ? 0.8 : 1)
+                .contentShape(Capsule()).onHover { hover = $0 }
+        }
+    }
+}
+
+/// The on/off switch, drawn so it looks the same in every window state: green when on, as the Dock dot.
+struct FamilySwitch: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Capsule().fill(configuration.isOn ? Style.good : Style.hex(0xE3E3E6))
+            .frame(width: 50, height: 30)
+            .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                Circle().fill(.white).frame(width: 26, height: 26).padding(2)
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+            }
+            .animation(.easeInOut(duration: 0.18), value: configuration.isOn)
+            .contentShape(Capsule())
+            .onTapGesture { configuration.isOn.toggle() }
+    }
+}
+
 // MARK: - Info panel
 
 struct SettingRow: Identifiable {
     let id = UUID()
-    let symbol: String, tint: Color, title: String, value: String, pane: String
+    let symbol: String, title: String, value: String, pane: String
 }
 
 final class InfoModel: ObservableObject {
@@ -277,17 +340,7 @@ final class InfoModel: ObservableObject {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
-/// Window background: the system's translucent material, like a native panel.
-struct Glass: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .popover; v.blendingMode = .behindWindow; v.state = .active
-        return v
-    }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
-}
-
-/// One setting: a click opens its pane in System Settings (the panel stays open).
+/// One setting: a click opens its place in System Settings (the panel stays open).
 struct SettingRowView: View {
     let row: SettingRow
     let active: Bool
@@ -297,27 +350,24 @@ struct SettingRowView: View {
         Button {
             if let url = URL(string: "x-apple.systempreferences:" + row.pane) { NSWorkspace.shared.open(url) }
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: row.symbol)
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
-                    .frame(width: 24, height: 24)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(row.tint.gradient))
-                Text(row.title).font(.system(size: 13)).lineLimit(1)
-                Spacer()
+            HStack(spacing: 12) {
+                Image(systemName: row.symbol).font(.system(size: 14)).foregroundStyle(Style.icon).frame(width: 20)
+                Text(row.title).font(.system(size: 14)).foregroundStyle(Style.text).lineLimit(1)
+                Spacer(minLength: 8)
                 if active {
-                    Label("En pausa", systemImage: "pause.fill")
-                        .labelStyle(.titleAndIcon).font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.orange)
+                    Text("En pausa").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Style.accent)
+                        .padding(.horizontal, 10).frame(height: 24)
+                        .background(Capsule().fill(Style.accentSoft))
                 } else {
-                    Text(row.value).font(.system(size: 13)).foregroundStyle(.secondary)
+                    Text(row.value).font(.system(size: 13.5)).foregroundStyle(Style.muted).lineLimit(1)
                 }
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Style.faint)
             }
-            .padding(.horizontal, 12).frame(height: 40)
-            .background(Color.primary.opacity(hover ? 0.06 : 0))
+            .padding(.horizontal, 16).frame(height: 46)
+            .background(hover ? Style.hover : Color.white)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).focusable(false)
+        .buttonStyle(.plain).unmarked()
         .onHover { hover = $0 }
         .help("Abrir este ajuste en Ajustes del Sistema")
     }
@@ -325,60 +375,71 @@ struct SettingRowView: View {
 
 struct InfoView: View {
     @ObservedObject var model: InfoModel
+    @State private var linkHover = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             // Header: icon, name, state and the switch.
             HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Cafeína").font(.system(size: 17, weight: .semibold))
-                    HStack(spacing: 6) {
-                        Circle().fill(model.active ? Color.green : Color.red).frame(width: 8, height: 8)
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Cafeína").font(.system(size: 26, weight: .bold)).tracking(-0.3).foregroundStyle(Style.text)
+                    HStack(spacing: 7) {
+                        Circle().fill(model.active ? Style.good : Style.bad).frame(width: 7, height: 7)
                         Text(model.active ? "Activa · el Mac no se duerme" : "Inactiva · mandan tus ajustes")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .font(.system(size: 13.5)).foregroundStyle(Style.muted)
                     }
                 }
                 Spacer(minLength: 12)
                 Toggle("", isOn: Binding(get: { model.active }, set: { model.onToggle($0) }))
-                    .toggleStyle(.switch).controlSize(.large).labelsHidden().focusable(false)
+                    .toggleStyle(FamilySwitch()).labelsHidden().unmarked()
+                    .help(model.active ? "Desactivar Cafeína" : "Activar Cafeína")
             }
-            .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 18)
+            .padding(.bottom, 24)
 
-            // Settings list, grouped like System Settings.
+            // The settings, in one rounded card.
             VStack(spacing: 0) {
                 ForEach(Array(model.rows.enumerated()), id: \.element.id) { i, row in
                     SettingRowView(row: row, active: model.active)
-                    if i < model.rows.count - 1 { Divider().padding(.leading, 46) }
+                    if i < model.rows.count - 1 { Rectangle().fill(Style.line).frame(height: 1).padding(.leading, 48) }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05)))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            .padding(.horizontal, 20)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Style.line))
 
-            Text(model.active
-                 ? "Cafeína no cambia tus ajustes: los deja en pausa mientras está activa. Haz clic en uno para abrirlo en Ajustes del Sistema."
-                 : "Mandan tus ajustes. Haz clic en uno para abrirlo en Ajustes del Sistema y cambiarlo.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24).padding(.top, 8)
+            // What the switch means, as the notes of the other apps.
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: model.active ? "pause.circle" : "info.circle").font(.system(size: 14)).foregroundStyle(Style.icon)
+                Text(model.active
+                     ? "Tus ajustes no cambian: quedan en pausa mientras Cafeína está activa. Haz clic en uno para abrirlo."
+                     : "Mandan tus ajustes. Haz clic en uno para abrirlo en Ajustes del Sistema y cambiarlo.")
+                    .font(.system(size: 13)).foregroundStyle(Style.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Style.banner))
+            .padding(.top, 14)
 
+            // Footer: version and updates on the left, as in Entornos; the main action on the right.
             HStack(spacing: 6) {
-                Text("Versión \(model.version) ·").foregroundStyle(.secondary)
+                Text("\(model.version) ·").foregroundStyle(Style.faint)
                 Button("Buscar actualizaciones") { model.onUpdates() }
-                    .buttonStyle(.plain).foregroundStyle(Color.accentColor).focusable(false)
+                    .buttonStyle(.plain).foregroundStyle(Style.link).underline(linkHover)
+                    .onHover { linkHover = $0 }.unmarked()
                 Spacer()
                 Button("Listo") { model.onClose() }
-                    .keyboardShortcut(.defaultAction).controlSize(.large)
+                    .buttonStyle(Pill(primary: true)).keyboardShortcut(.defaultAction).unmarked()
             }
-            .font(.system(size: 11))
-            .padding(20)
+            .font(.system(size: 13.5))
+            .padding(.top, 22)
         }
-        .frame(width: 420)
+        .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 24)
+        .frame(width: 460)
+        .background(Color.white)
+        .environment(\.colorScheme, .light)
         .animation(.easeInOut(duration: 0.2), value: model.active)
-        .background(Glass().ignoresSafeArea())
     }
 }
 

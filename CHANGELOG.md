@@ -5,6 +5,7 @@
 - Actualizaciones desde la propia app, con Sparkle: busca una versión nueva al abrirse y una vez al día, y también a mano desde el panel o el menú Cafeína.
 - Imagen de disco para instalarla, con los pasos de la primera apertura.
 - Menú Cafeína en la barra, con «Acerca de», las actualizaciones y «Salir».
+- Nuevo aspecto del panel, el de la familia de apps (Entornos, Proyectos, TeleProm): fondo blanco, tarjeta redondeada, iconos en gris, «En pausa» en violeta, interruptor verde y botón negro.
 
 ## 1.3.0 — 2026-12-21
 
