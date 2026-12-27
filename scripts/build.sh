@@ -18,13 +18,8 @@ mkdir "$APP/Contents/Frameworks"
 ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
-# Icon (the family's icon style: white tile, lilac→blue shape, glass details; see icon.swift)
-TMP=$(mktemp -d)
-mkdir "$TMP/AppIcon.iconset"
-swiftc src/icon.swift -o "$TMP/icon"
-"$TMP/icon" "$TMP/AppIcon.iconset"
-iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
-rm -rf "$TMP"
+# Icon: drawn in src/icon.svg (full square); AppIcon.icns is its export on the macOS grid.
+cp src/AppIcon.icns "$APP/Contents/Resources/"
 
 # Sign with the local self-signed identity (login keychain) so the signature's
 # designated requirement stays the same across rebuilds. Another one can be named

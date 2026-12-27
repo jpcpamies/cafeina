@@ -88,7 +88,7 @@ Swift sin Xcode (AppKit + SwiftUI) y Sparkle 2.11.0 (licencia MIT), que `scripts
 
 ```
 src/main.swift      App, punto del Dock y panel
-src/icon.swift      Generador del icono
+src/icon.svg        Dibujo del icono; src/AppIcon.icns es el que lleva la app
 src/Info.plist      Versión y metadatos
 scripts/build.sh    Compila e instala en /Applications (desarrollo)
 scripts/release.sh  Compila la versión universal y crea la imagen de disco y appcast.xml en dist/
