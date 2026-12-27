@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Sin publicar
+
+- El panel sigue el modo claro u oscuro del Mac y cambia en cuanto lo cambias.
+- Junto al título, el dibujo de la taza, sin la placa del icono.
+
 ## 1.4.1 — 2026-12-27
 
 - Icono nuevo.
