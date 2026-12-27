@@ -18,7 +18,7 @@ mkdir "$APP/Contents/Frameworks"
 ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
-# Icon (Jordi's icon style: white tile, lilac→blue shape, glass details; see icon.swift)
+# Icon (the family's icon style: white tile, lilac→blue shape, glass details; see icon.swift)
 TMP=$(mktemp -d)
 mkdir "$TMP/AppIcon.iconset"
 swiftc src/icon.swift -o "$TMP/icon"
@@ -27,8 +27,9 @@ iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns
 rm -rf "$TMP"
 
 # Sign with the local self-signed identity (login keychain) so the signature's
-# designated requirement stays the same across rebuilds. Falls back to ad hoc.
-IDENTITY="Jordi Local Code Signing"
+# designated requirement stays the same across rebuilds. Another one can be named
+# with CODESIGN_IDENTITY; without any, the app is signed ad hoc.
+IDENTITY="${CODESIGN_IDENTITY:-Jordi Local Code Signing}"
 if ! security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
   echo "warning: '$IDENTITY' not found, signing ad-hoc" >&2
   IDENTITY="-"

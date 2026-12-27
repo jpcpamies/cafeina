@@ -192,6 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
     /// Reads the user's own settings live (pmset, screen saver preferences).
     private func readSettings() -> [SettingRow] {
+        if CommandLine.arguments.contains("--snapshot") { return sampleSettings() }   // pictures never show a real Mac
         let pm = run("/usr/bin/pmset", ["-g"])
         func pmValue(_ key: String) -> Int? {
             for line in pm.split(separator: "\n") {
@@ -222,6 +223,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
             SettingRow(symbol: "sparkles.tv", title: "Inicio del salvapantallas", value: words(saver), pane: "com.apple.Wallpaper-Settings.extension?ScreenSaver"),  // anchor opens the Screen Saver sheet
             SettingRow(symbol: "lock", title: "Bloqueo por inactividad", value: lockWords, pane: lock + "?Password"),
             SettingRow(symbol: "internaldrive", title: "Reposo de los discos", value: words(pmValue("disksleep")), pane: power),
+        ]
+    }
+
+    /// Made-up values for the pictures in the README.
+    private func sampleSettings() -> [SettingRow] {
+        let power = "com.apple.Battery-Settings.extension?options", lock = "com.apple.Lock-Screen-Settings.extension"
+        return [
+            SettingRow(symbol: "moon.zzz", title: "Reposo del Mac", value: "1 h", pane: power),
+            SettingRow(symbol: "display", title: "Apagado de la pantalla", value: "10 min", pane: lock + "?DisplayOff"),
+            SettingRow(symbol: "sparkles.tv", title: "Inicio del salvapantallas", value: "5 min", pane: "com.apple.Wallpaper-Settings.extension?ScreenSaver"),
+            SettingRow(symbol: "lock", title: "Bloqueo por inactividad", value: "Contraseña al instante", pane: lock + "?Password"),
+            SettingRow(symbol: "internaldrive", title: "Reposo de los discos", value: "10 min", pane: power),
         ]
     }
 

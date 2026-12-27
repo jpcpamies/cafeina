@@ -94,6 +94,8 @@ scripts/build.sh    Compila e instala en /Applications (desarrollo)
 scripts/release.sh  Compila la versión universal y crea la imagen de disco y appcast.xml en dist/
 ```
 
+`scripts/build.sh` firma con el certificado que indiques en `CODESIGN_IDENTITY`; sin él, firma ad hoc. Con `--no-install` solo compila, y `Cafeina --snapshot salida.png [--active]` saca una captura del panel con datos inventados.
+
 Publicar una versión:
 
 1. Sube la versión en `src/Info.plist` (`CFBundleShortVersionString` y `CFBundleVersion`, iguales) y anótala en `CHANGELOG.md`.
